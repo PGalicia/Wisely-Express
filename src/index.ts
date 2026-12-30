@@ -15,7 +15,10 @@ const { db, pool } = createDb(databaseUrl)
 const app = createApp({
   db,
   allowedHosts: [`127.0.0.1:${PORT}`, `localhost:${PORT}`],
-  corsOrigin: process.env.CORS_ORIGIN || undefined,
+  corsOrigins: (process.env.CORS_ORIGIN ?? '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean),
 })
 
 const server = app.listen(PORT, HOST, err => {

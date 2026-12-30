@@ -8,11 +8,11 @@ export interface AppOptions {
   db: Db
   /** Host header values to accept, e.g. "127.0.0.1:5000". Blocks DNS-rebinding attacks while there is no auth. */
   allowedHosts: string[]
-  /** Browser origin allowed to call the API (the frontend). CORS stays off when unset. */
-  corsOrigin?: string
+  /** Browser origins allowed to call the API (the frontend). CORS stays off when empty. */
+  corsOrigins?: string[]
 }
 
-export function createApp({ db, allowedHosts, corsOrigin }: AppOptions) {
+export function createApp({ db, allowedHosts, corsOrigins = [] }: AppOptions) {
   const app = express()
   app.disable('x-powered-by')
 
@@ -22,7 +22,7 @@ export function createApp({ db, allowedHosts, corsOrigin }: AppOptions) {
   }
   app.use(checkHost)
 
-  if (corsOrigin) app.use(cors({ origin: corsOrigin, methods: ['GET', 'PUT'] }))
+  if (corsOrigins.length > 0) app.use(cors({ origin: corsOrigins, methods: ['GET', 'PUT'] }))
 
   app.get('/data', async (_req, res) => {
     res.set('Cache-Control', 'no-store').json(await loadData(db))
