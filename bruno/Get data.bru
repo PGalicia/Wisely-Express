@@ -1,0 +1,30 @@
+meta {
+  name: Get data
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/data
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.budget: isDefined
+  res.body.items: isDefined
+}
+
+tests {
+  test("budget is integer cents and value = amount × percent", function () {
+    const { amount, percent, value } = res.getBody().budget;
+    expect(Number.isInteger(amount)).to.equal(true);
+    expect(value).to.equal(Math.round((amount * percent) / 100));
+  });
+}
+
+docs {
+  Returns the whole wishlist: `{ budget, items }`. A new database returns
+  `{ "budget": { "amount": 0, "percent": 100, "value": 0 }, "items": [] }`.
+}

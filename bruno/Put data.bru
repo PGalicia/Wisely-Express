@@ -1,0 +1,55 @@
+meta {
+  name: Put data
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/data
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "budget": { "amount": 10000, "percent": 100, "value": 10000 },
+    "items": [
+      {
+        "id": "seed-1",
+        "name": "Multi purpose cake scraper",
+        "price": 1199,
+        "priority": 5,
+        "createdAt": 1767225600000,
+        "link": "https://www.target.com/p/oxo-stainless-steel-multi-purpose-scraper-and-chopper/-/A-76341863"
+      },
+      {
+        "id": "seed-2",
+        "name": "Macbook Air 13\"",
+        "price": 109900,
+        "priority": 4,
+        "createdAt": 1767225600001,
+        "link": "https://www.apple.com/shop/buy-mac/macbook-air",
+        "description": "Color: Midnight, 256GB"
+      },
+      {
+        "id": "seed-4",
+        "name": "Dune: Imperium board game",
+        "price": 5999,
+        "priority": 3,
+        "createdAt": 1767225600003,
+        "description": "Buy at local board game shop"
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.items.length: eq 3
+  res.body.budget.value: eq 10000
+}
+
+docs {
+  Replaces the budget and the whole item list, and returns what was saved.
+  Money is integer cents. `budget.value` must equal `round(amount × percent / 100)`.
+}

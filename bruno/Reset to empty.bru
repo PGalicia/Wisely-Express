@@ -1,0 +1,27 @@
+meta {
+  name: Reset to empty
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/data
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "budget": { "amount": 0, "percent": 100, "value": 0 },
+    "items": []
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.items.length: eq 0
+}
+
+docs {
+  Clears the list and the budget, back to the state of a new database.
+}
