@@ -1,13 +1,13 @@
 meta {
   name: Reset to empty
   type: http
-  seq: 4
+  seq: 5
 }
 
 put {
   url: {{baseUrl}}/data
   body: json
-  auth: none
+  auth: inherit
 }
 
 body:json {
