@@ -12,7 +12,7 @@ Requires Node.js 22.18 or later (it runs the TypeScript directly) and the `wisel
 cp .env.example .env   # fill in the passwords for wisely_app and wisely_admin
 npm install
 npm run db:migrate     # creates the tables as wisely_admin and grants wisely_app read/write
-npm start              # http://127.0.0.1:5000
+npm start              # http://127.0.0.1:5001
 ```
 
 There is no authentication yet, so the server only listens on `127.0.0.1` and rejects requests whose `Host` header is not `localhost` or `127.0.0.1`.

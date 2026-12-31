@@ -6,7 +6,7 @@ import { parseWishlistData } from './validation.ts'
 
 export interface AppOptions {
   db: Db
-  /** Host header values to accept, e.g. "127.0.0.1:5000". Blocks DNS-rebinding attacks while there is no auth. */
+  /** Host header values to accept, e.g. "127.0.0.1:5001". Blocks DNS-rebinding attacks while there is no auth. */
   allowedHosts: string[]
   /** Browser origins allowed to call the API (the frontend). CORS stays off when empty. */
   corsOrigins?: string[]
