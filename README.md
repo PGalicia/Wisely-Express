@@ -9,24 +9,42 @@ A web application that takes your “spending money” and allocate it to the it
 Requires Node.js 22.18 or later (it runs the TypeScript directly) and the `wisely` Postgres database.
 
 ```sh
-cp .env.example .env   # fill in the passwords for wisely_app and wisely_admin
+cp .env.example .env   # fill in the database passwords and OWNER_SUB
 npm install
 npm run db:migrate     # creates the tables as wisely_admin and grants wisely_app read/write
 npm start              # http://127.0.0.1:5001
 ```
 
-There is no authentication yet, so the server only listens on `127.0.0.1` and rejects requests whose `Host` header is not `localhost` or `127.0.0.1`.
+The server only listens on `127.0.0.1`, and rejects requests whose `Host` header is not `localhost` or `127.0.0.1`.
 
 | Request | Body | Response |
 | --- | --- | --- |
 | `GET /data` | none | `200` with the `WishlistData` (`{ budget, items }`) |
 | `PUT /data` | `WishlistData` as `application/json` | `200` with the saved data, or `400` with `{ error, issues: [{ path, message }] }` |
 
+#### Authentication
+
+Every `/data` request needs `Authorization: Bearer <access token>`, issued by Auth0 for one user, the owner:
+
+| Situation | Response |
+| --- | --- |
+| No token, or a token that is malformed, expired, not RS256, or has the wrong signature, issuer or audience | `401` with a `WWW-Authenticate: Bearer` header |
+| A valid token whose `sub` is not `OWNER_SUB` | `403` |
+| A valid token for the owner | the response in the table above |
+| Auth0's signing keys can't be fetched | `503` (try again; not the token's fault) |
+
+The server refuses to start unless `AUTH0_DOMAIN`, `AUTH0_AUDIENCE` and `OWNER_SUB` are set (see `.env.example`). It checks tokens against the keys Auth0 publishes at `https://<AUTH0_DOMAIN>/.well-known/jwks.json`, so it needs to reach Auth0 over the internet.
+
+Auth0 setup, in the Auth0 dashboard:
+- **Applications → APIs:** an API with identifier `https://wisely-api` (the `AUTH0_AUDIENCE`), signing algorithm RS256, and **Allow Offline Access** turned on (needed for refresh tokens).
+- **Applications → Applications:** a Single Page Application for Wisely-Next, with `http://127.0.0.1:3104` in **Allowed Callback URLs**, **Allowed Logout URLs** and **Allowed Web Origins**, and **Refresh Token Rotation** turned on.
+- **OWNER_SUB** is your user's `user_id`, from **User Management → Users**.
+
 The shape matches `WishlistData` in Wisely-Next's [`src/lib/types.ts`](https://github.com/PGalicia/Wisely-Next/blob/main/src/lib/types.ts). Money is integer cents, and `budget.value` must equal `round(amount × percent / 100)`. `PUT` replaces the budget and the whole item list in one transaction. A new database returns `{ "budget": { "amount": 0, "percent": 100, "value": 0 }, "items": [] }`.
 
-Other scripts: `npm run dev` (restarts on change), `npm test` (validation tests), `npm run typecheck`, and `npm run db:generate` (writes a migration after a change to `src/db/schema.ts`).
+Other scripts: `npm run dev` (restarts on change), `npm test` (validation, config and auth tests: 401, 403 and 200), `npm run typecheck`, and `npm run db:generate` (writes a migration after a change to `src/db/schema.ts`).
 
-The `bruno/` folder is a [Bruno](https://www.usebruno.com/) collection with the requests above. Open it in Bruno and pick the `Local` environment.
+The `bruno/` folder is a [Bruno](https://www.usebruno.com/) collection with the requests above. Open it in Bruno, pick the `Local` environment, and set its `accessToken` secret to an owner's access token. The collection's docs explain how to copy one from Wisely-Next. Bruno keeps secrets on your machine, not in the collection files.
 
 ### How It Works:
 The web app allows its users to input the items that they want to save up for. The spending money is then allocated to the items the users listed, prioritizing items with higher priority. For example, consider you have a spending money of $100 and three items with their corresponding cost: Item A($50), Item B($75), Item C($30). Item A will then be set to have priority "High", which is the highest priority, and the other two items will be set to the default priority, which is the "Medium" priority. The spending money will then prioritize allocating to Item A and once its complete it will then allocate the rest of the money to the next priority item, in this case, Item B and Item C. Since the last two items have the same priority, the app will prioritize the more expensive item.

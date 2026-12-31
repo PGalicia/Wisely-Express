@@ -1,18 +1,25 @@
 import cors from 'cors'
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express'
-import { loadData, saveData } from './data.ts'
-import type { Db } from './db/client.ts'
+import { requireOwner, type AuthOptions } from './auth.ts'
+import type { WishlistData } from './types.ts'
 import { parseWishlistData } from './validation.ts'
 
+/** Where the wishlist is kept: Postgres in production, memory in tests. */
+export interface WishlistStore {
+  load(): Promise<WishlistData>
+  save(data: WishlistData): Promise<void>
+}
+
 export interface AppOptions {
-  db: Db
-  /** Host header values to accept, e.g. "127.0.0.1:5001". Blocks DNS-rebinding attacks while there is no auth. */
+  store: WishlistStore
+  auth: AuthOptions
+  /** Host header values to accept, e.g. "127.0.0.1:5001". Blocks DNS-rebinding attacks on this local server. */
   allowedHosts: string[]
   /** Browser origins allowed to call the API (the frontend). CORS stays off when empty. */
   corsOrigins?: string[]
 }
 
-export function createApp({ db, allowedHosts, corsOrigins = [] }: AppOptions) {
+export function createApp({ store, auth, allowedHosts, corsOrigins = [] }: AppOptions) {
   const app = express()
   app.disable('x-powered-by')
 
@@ -22,10 +29,23 @@ export function createApp({ db, allowedHosts, corsOrigins = [] }: AppOptions) {
   }
   app.use(checkHost)
 
-  if (corsOrigins.length > 0) app.use(cors({ origin: corsOrigins, methods: ['GET', 'PUT'] }))
+  if (corsOrigins.length > 0) {
+    app.use(
+      cors({
+        origin: corsOrigins,
+        methods: ['GET', 'PUT'],
+        allowedHeaders: ['Authorization', 'Content-Type'],
+        exposedHeaders: ['WWW-Authenticate'],
+        maxAge: 600,
+      }),
+    )
+  }
+
+  // Every /data request needs the owner's access token. CORS preflights are answered above, before this.
+  app.use('/data', requireOwner(auth))
 
   app.get('/data', async (_req, res) => {
-    res.set('Cache-Control', 'no-store').json(await loadData(db))
+    res.set('Cache-Control', 'no-store').json(await store.load())
   })
 
   // Requiring JSON also means a cross-site <form> cannot send a PUT without a CORS preflight.
@@ -39,7 +59,7 @@ export function createApp({ db, allowedHosts, corsOrigins = [] }: AppOptions) {
       res.status(400).json({ error: 'Invalid wishlist data', issues: parsed.issues })
       return
     }
-    await saveData(db, parsed.data)
+    await store.save(parsed.data)
     res.set('Cache-Control', 'no-store').json(parsed.data)
   })
 

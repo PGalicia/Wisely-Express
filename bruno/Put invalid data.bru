@@ -1,13 +1,13 @@
 meta {
   name: Put invalid data
   type: http
-  seq: 3
+  seq: 4
 }
 
 put {
   url: {{baseUrl}}/data
   body: json
-  auth: none
+  auth: inherit
 }
 
 body:json {

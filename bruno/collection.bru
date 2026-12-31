@@ -1,0 +1,16 @@
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Every /data request needs an Auth0 access token for the owner (OWNER_SUB).
+
+  To get one: sign in to Wisely-Next (npm run dev, http://127.0.0.1:3104), open the browser's
+  developer tools → Network, select a request to /data, and copy the Authorization header value
+  after "Bearer ". Paste it into the Local environment's `accessToken` secret. Tokens expire
+  (24 hours by default), so paste a new one when requests start returning 401.
+}
