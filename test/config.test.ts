@@ -19,6 +19,33 @@ test('reads a complete configuration', () => {
   assert.deepEqual(r.config.corsOrigins, ['http://127.0.0.1:3104', 'http://localhost:3104'])
 })
 
+test('allows only localhost by default', () => {
+  const r = readConfig({ ...full, PORT: '5002' })
+  assert.ok(r.ok)
+  assert.deepEqual(r.config.allowedHosts, ['127.0.0.1:5002', 'localhost:5002'])
+})
+
+test('adds ALLOWED_HOSTS to localhost', () => {
+  const r = readConfig({ ...full, ALLOWED_HOSTS: ' Wisely.Tail1234.ts.net , https://api.example.org/, host.example.net:8443, ' })
+  assert.ok(r.ok)
+  assert.deepEqual(r.config.allowedHosts, [
+    '127.0.0.1:5001',
+    'localhost:5001',
+    'wisely.tail1234.ts.net',
+    'api.example.org',
+    'host.example.net:8443',
+  ])
+})
+
+test('rejects ALLOWED_HOSTS entries that are not host names', () => {
+  for (const bad of ['*.ts.net', 'wisely.ts.net/data', 'two words', 'user@host', '*']) {
+    const r = readConfig({ ...full, ALLOWED_HOSTS: `ok.example.org, ${bad}` })
+    assert.ok(!r.ok, bad)
+    assert.equal(r.problems.length, 1)
+    assert.match(r.problems[0], /^ALLOWED_HOSTS: /)
+  }
+})
+
 test('accepts the domain written as a URL', () => {
   const r = readConfig({ ...full, AUTH0_DOMAIN: 'https://wisely-test.us.auth0.com/' })
   assert.ok(r.ok && r.config.auth.issuer === 'https://wisely-test.us.auth0.com/')

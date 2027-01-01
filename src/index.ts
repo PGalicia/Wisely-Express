@@ -4,7 +4,7 @@ import { readConfig } from './config.ts'
 import { loadData, saveData } from './data.ts'
 import { createDb } from './db/client.ts'
 
-// Only accept connections from this machine.
+// Only accept connections from this machine. Tailscale Funnel reaches the API through this address too.
 const HOST = '127.0.0.1'
 
 const settings = readConfig(process.env)
@@ -12,13 +12,13 @@ if (!settings.ok) {
   console.error(`Wisely API not started. Fix these settings in .env (see .env.example):\n- ${settings.problems.join('\n- ')}`)
   process.exit(1)
 }
-const { databaseUrl, port, corsOrigins, auth } = settings.config
+const { databaseUrl, port, allowedHosts, corsOrigins, auth } = settings.config
 
 const { db, pool } = createDb(databaseUrl)
 const app = createApp({
   store: { load: () => loadData(db), save: data => saveData(db, data) },
   auth: { issuer: auth.issuer, audience: auth.audience, ownerSub: auth.ownerSub, keys: createRemoteJWKSet(auth.jwksUrl) },
-  allowedHosts: [`127.0.0.1:${port}`, `localhost:${port}`],
+  allowedHosts,
   corsOrigins,
 })
 
