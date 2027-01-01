@@ -13,7 +13,10 @@ export interface WishlistStore {
 export interface AppOptions {
   store: WishlistStore
   auth: AuthOptions
-  /** Host header values to accept, e.g. "127.0.0.1:5001". Blocks DNS-rebinding attacks on this local server. */
+  /**
+   * Host header values to accept, e.g. "127.0.0.1:5001". An entry without a port, like a Tailscale Funnel
+   * name, matches that name on any port. Blocks DNS-rebinding attacks on this local server.
+   */
   allowedHosts: string[]
   /** Browser origins allowed to call the API (the frontend). CORS stays off when empty. */
   corsOrigins?: string[]
@@ -23,8 +26,13 @@ export function createApp({ store, auth, allowedHosts, corsOrigins = [] }: AppOp
   const app = express()
   app.disable('x-powered-by')
 
+  const hostAllowed = (header: string) => {
+    const host = header.toLowerCase()
+    const allowed = allowedHosts.map(h => h.toLowerCase())
+    return allowed.includes(host) || allowed.includes(host.replace(/:\d+$/, ''))
+  }
   const checkHost: RequestHandler = (req, res, next) => {
-    if (allowedHosts.includes(req.headers.host ?? '')) return next()
+    if (hostAllowed(req.headers.host ?? '')) return next()
     res.status(421).json({ error: 'Unrecognized Host header' })
   }
   app.use(checkHost)

@@ -1,0 +1,13 @@
+# Runs the API on this machine with `docker compose up -d --build`.
+services:
+  api:
+    build: .
+    image: wisely-express
+    # Share the host's network, so the server's 127.0.0.1:PORT is the host's own localhost:
+    # Tailscale Funnel on the host can reach it, and nothing else can. No ports are published.
+    network_mode: host
+    # DATABASE_URL, PORT, AUTH0_*, OWNER_SUB, CORS_ORIGIN and ALLOWED_HOSTS (see .env.example).
+    env_file: .env
+    restart: unless-stopped
+    # Forwards stop signals to Node, which closes the server and its database pool cleanly.
+    init: true
